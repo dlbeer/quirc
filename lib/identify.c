@@ -36,16 +36,16 @@ static int line_intersect(const struct quirc_point *p0,
 			  struct quirc_point *r)
 {
 	/* (a, b) is perpendicular to line p */
-	int a = -(p1->y - p0->y);
-	int b = p1->x - p0->x;
+	double a = (double)p0->y - p1->y;
+	double b = (double)p1->x - p0->x;
 
 	/* (c, d) is perpendicular to line q */
-	int c = -(q1->y - q0->y);
-	int d = q1->x - q0->x;
+	double c = (double)q0->y - q1->y;
+	double d = (double)q1->x - q0->x;
 
 	/* e and f are dot products of the respective vectors with p and q */
-	int e = a * p1->x + b * p1->y;
-	int f = c * q1->x + d * q1->y;
+	double e = a * p1->x + b * p1->y;
+	double f = c * q1->x + d * q1->y;
 
 	/* Now we need to solve:
 	 *     [a b] [rx]   [e]
@@ -55,13 +55,20 @@ static int line_intersect(const struct quirc_point *p0,
 	 *       [ d -b] [e]   [rx]
 	 * 1/det [-c  a] [f] = [ry]
 	 */
-	int det = (a * d) - (b * c);
+	double det = (a * d) - (b * c);
 
 	if (!det)
 		return 0;
 
-	r->x = (d * e - b * f) / det;
-	r->y = (-c * e + a * f) / det;
+	double x = (d * e - b * f) / det;
+	double y = (-c * e + a * f) / det;
+
+	if (!(x >= INT_MIN && x <= INT_MAX &&
+	      y >= INT_MIN && y <= INT_MAX))
+		return 0;
+
+	r->x = (int)x;
+	r->y = (int)y;
 
 	return 1;
 }
