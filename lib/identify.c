@@ -97,6 +97,17 @@ static void perspective_setup(quirc_float_t *c,
 		hden;
 }
 
+/* Round a coordinate to an integer. A degenerate perspective transform can
+ * give NaN, infinity or values which are too large for an int. Converting
+ * those is undefined, so return a coordinate outside of the image instead.
+ */
+static int round_coord(quirc_float_t x)
+{
+	const quirc_float_t limit = 1 << 30;
+
+	return (x > -limit && x < limit) ? (int)rint(x) : -1;
+}
+
 static void perspective_map(const quirc_float_t *c,
 			    quirc_float_t u, quirc_float_t v, struct quirc_point *ret)
 {
@@ -104,8 +115,8 @@ static void perspective_map(const quirc_float_t *c,
 	quirc_float_t x = (c[0]*u + c[1]*v + c[2]) * den;
 	quirc_float_t y = (c[3]*u + c[4]*v + c[5]) * den;
 
-	ret->x = (int) rint(x);
-	ret->y = (int) rint(y);
+	ret->x = round_coord(x);
+	ret->y = round_coord(y);
 }
 
 static void perspective_unmap(const quirc_float_t *c,
@@ -773,7 +784,7 @@ static int fitness_all(const struct quirc *q, int index)
 {
 	const struct quirc_grid *qr = &q->grids[index];
 	int version = (qr->grid_size - 17) / 4;
-	const struct quirc_version_info *info = &quirc_version_db[version];
+	const struct quirc_version_info *info;
 	int score = 0;
 	int i, j;
 	int ap_count;
@@ -793,6 +804,8 @@ static int fitness_all(const struct quirc *q, int index)
 
 	if (version < 0 || version > QUIRC_MAX_VERSION)
 		return score;
+
+	info = &quirc_version_db[version];
 
 	/* Check alignment patterns */
 	ap_count = 0;
